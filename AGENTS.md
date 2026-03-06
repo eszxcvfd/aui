@@ -61,86 +61,119 @@ If I tell you to do something, even if it goes against what follows below, YOU M
 
 ---
 
+### 1.1 Snapshot hiện trạng (as-of 2026-03-06)
+
+- Phase hiện tại: mới ở nền tảng đầu tiên, Story `1-1-project-initialization-dependency-setup` đang `in-progress`.
+- Sprint tracker: `epic-1` là `in-progress`; các stories còn lại chủ yếu `backlog` (tham chiếu `docs/implementation-artifacts/sprint-status.yaml`).
+- Beads tracker: `open=0`, `closed=62` cho batch remediation gần nhất; `br ready --json` hiện trả về rỗng.
+- Quality gates khả dụng hiện tại: `npm run lint` pass, `npx tsc --noEmit` pass.
+- Runtime caveat: xác nhận `npm run dev` vẫn được ghi nhận là có thể bị chặn bởi `spawn EPERM` trong vài môi trường thực thi hạn chế.
+- Kết luận vận hành: Sections 2-7 là **contract kiến trúc mục tiêu**; trạng thái code thực tế mới scaffold một phần.
+
+---
+
 ## 2. Tech Stack & Phiên bản
 
-| Công nghệ | Phiên bản | Ghi chú |
+| Công nghệ | Phiên bản mục tiêu | Trạng thái thực tế (2026-03-06) |
 |---|---|---|
-| Next.js | 15 (App Router) | Server Components là mặc định |
-| TypeScript | latest | `strict: true` — KHÔNG dùng `any` |
-| Prisma | latest | ORM duy nhất, singleton tại `lib/prisma.ts` |
-| Neon Postgres | serverless | `@prisma/adapter-neon` với HTTP pooling |
-| Upstash Redis | serverless | BullMQ + pub/sub + rate limit + session cache |
-| Auth.js | v5 | Không dùng NextAuth v4 |
-| shadcn/ui | latest | Không edit trực tiếp `components/ui/` |
-| Tailwind CSS | v4 | Config tại `tailwind.config.ts` |
-| Zustand | latest | Micro-stores per concern |
-| React Hook Form | latest | + Zod validation |
-| BullMQ | latest | Backed bởi Upstash Redis |
-| Vitest | latest | Unit tests, co-located |
-| Playwright | latest | E2E tests tại `/e2e/` |
-| Sentry | latest | Next.js SDK auto-instrumented |
+| Next.js | 15 (App Router) | Đã cài (`next@15.5.12`) |
+| TypeScript | latest (`strict: true`) | Đã cài (`typescript@^5`, strict mode bật) |
+| Prisma | latest | Đã cài (`prisma@7`, `@prisma/client@7`, schema còn scaffold) |
+| Neon Postgres | serverless | Đã cài adapter (`@prisma/adapter-neon`, `@neondatabase/serverless`) |
+| Upstash Redis | serverless | Đã cài (`@upstash/redis`, `@upstash/ratelimit`) |
+| Auth.js | v5 | Đã cài (`next-auth@5 beta`, chưa triển khai flow) |
+| shadcn/ui | latest | Đã init (`components.json`, thư mục `src/components/ui/` còn trống) |
+| Tailwind CSS | v4 | Đã cài (`tailwindcss@^4`) |
+| BullMQ | latest | Đã cài (`bullmq`, `ioredis`) |
+| Zustand | latest | Chưa cài (planned) |
+| React Hook Form | latest | Chưa cài (planned) |
+| Vitest | latest | Chưa cài (planned) |
+| Playwright | latest | Chưa cài runner (mới có `e2e/fixtures/`) |
+| Sentry | latest | Chưa cài SDK (planned) |
 
 ---
 
 ## 3. Cấu trúc thư mục
 
+### 3.1 Hiện trạng codebase (đã tồn tại)
+
 ```
 src/
   app/
-    (auth)/            # Route group: login, register, verify-email, reset-password
-    (main)/            # Route group: feed, profile, post, topic, settings,
-                       #              notifications, moderation, admin
+    favicon.ico
+    globals.css
+    layout.tsx
+    not-found.tsx
+    page.tsx
+  actions/            # folder có sẵn, hiện chưa có file
+  components/
+    ui/               # folder có sẵn, hiện chưa có file
+  generated/
+    prisma/           # generated client output
+  hooks/              # folder có sẵn, hiện chưa có file
+  lib/
+    utils.ts
+  types/              # folder có sẵn, hiện chưa có file
+workers/              # folder có sẵn, hiện chưa có file
+prisma/
+  schema.prisma       # scaffold datasource/generator
+e2e/
+  fixtures/           # folder có sẵn, hiện chưa có file
+scripts/
+  scan-secrets.mjs
+```
+
+### 3.2 Cấu trúc mục tiêu (contract cho các story kế tiếp)
+
+```
+src/
+  app/
+    (auth)/
+    (main)/
     api/
-      auth/[...nextauth]/route.ts   # Auth.js handler
-      sse/route.ts                  # SSE real-time (GET endpoint)
+      auth/[...nextauth]/route.ts
+      sse/route.ts
     not-found.tsx
     error.tsx
     layout.tsx
     globals.css
   components/
-    ui/                # shadcn/ui — KHÔNG EDIT trực tiếp
-    shared/            # Avatar, Navbar, Sidebar, NotificationBadge, ThemeToggle, SSEListener
-    feed/              # FeedList, FeedItem, FeedSkeleton
-    thread/            # ThreadNode, PostCard, PostComposer, ReplyForm
-    profile/           # ProfileHeader, ProfilePostList, FollowButton
-    moderation/        # ReportButton, ModerationQueue
+    ui/
+    shared/
+    feed/
+    thread/
+    profile/
+    moderation/
   lib/
-    auth.ts            # Auth.js config — export { handlers, auth, signIn, signOut }
-    prisma.ts          # Prisma client singleton — IMPORT TỪ ĐÂY
-    redis.ts           # Upstash Redis client singleton
-    queue.ts           # BullMQ Queue definitions
-    env.ts             # Zod-validated environment variables — IMPORT TỪ ĐÂY
-    constants.ts       # MAX_POST_LENGTH=5000, FEED_PAGE_SIZE=20, ...
-    validations/       # Zod schemas dùng chung client + server
-      post.schema.ts
-      user.schema.ts
-      moderation.schema.ts
-    utils/             # Pure utility functions (không side effects)
-      formatDate.ts    # VN timezone (Asia/Ho_Chi_Minh)
-      sanitizeHtml.ts  # DOMPurify wrapper
-      buildCursor.ts   # Cursor pagination helper
-      rateLimit.ts     # Upstash ratelimit helper
+    auth.ts
+    prisma.ts
+    redis.ts
+    queue.ts
+    env.ts
+    constants.ts
+    validations/
+    utils/
   hooks/
-    useSSE.ts          # EventSource hook — SSE subscription
-    useInfiniteScroll.ts  # IntersectionObserver hook
+    useSSE.ts
+    useInfiniteScroll.ts
   types/
-    index.ts           # ActionResult<T>, PaginatedResult<T>, ErrorCode
-  actions/             # Server Actions theo feature — KHÔNG có file index
-    post.ts            # createPost, editPost, deletePost, likePost
-    user.ts            # followUser, updateProfile, deleteAccount
-    feed.ts            # getFollowingFeed, getTopicFeed
-    notification.ts    # markNotificationRead, getNotifications
-    moderation.ts      # reviewReport, pinPost, hidePost, suspendUser
-workers/               # BullMQ workers — NGOÀI src/, deploy lên Render.com
-  index.ts             # Entry: khởi tất cả workers
-  fanout.worker.ts     # Feed fanout khi có post mới
-  notification.worker.ts  # Batch & deliver notifications
-  email.worker.ts      # Email verification & reset
-  purge.worker.ts      # Hard delete sau 30 ngày
+    index.ts
+  actions/
+    post.ts
+    user.ts
+    feed.ts
+    notification.ts
+    moderation.ts
+workers/
+  index.ts
+  fanout.worker.ts
+  notification.worker.ts
+  email.worker.ts
+  purge.worker.ts
 prisma/
-  schema.prisma        # Single schema file
-  migrations/          # Auto-generated — KHÔNG edit thủ công
-e2e/                   # Playwright E2E tests
+  schema.prisma
+  migrations/
+e2e/
   fixtures/
   auth.spec.ts
   feed.spec.ts
@@ -414,10 +447,14 @@ if (session?.user?.role !== 'MODERATOR' && session?.user?.role !== 'ADMIN') {
 | Edit files trong `components/ui/` | Sử dụng shadcn CLI để update |
 | `WHERE id = ?` không kèm `deletedAt = null` (user content) | Thêm `deletedAt: null` |
 | Direct DB query trong Server Component (logic phức tạp) | Tách vào service function trong `actions/` |
+| Chỉnh tay file generated hoặc file tạm/phát sinh | Chỉ cập nhật source-of-truth files; không sửa `src/generated/`, `.next/`, `*.tsbuildinfo`, báo cáo export tạm |
 
 ---
 
 ## 7. Architectural Boundaries
+
+> **Lưu ý trạng thái:** các boundaries dưới đây là chuẩn kiến trúc mục tiêu phải tuân thủ khi triển khai các stories tiếp theo. Hiện tại codebase mới ở mức scaffold foundation.
+
 
 ### 7.1 API Boundaries
 
@@ -530,6 +567,13 @@ Agent PHẢI đảm bảo code không vi phạm các targets sau:
 - [ ] Alt text cho images
 - [ ] Vietnamese Unicode support — test với dấu tiếng Việt đầy đủ
 
+
+### 8.7 Quy tắc khi cập nhật trạng thái & tài liệu
+
+- Chỉ cập nhật các file nguồn chuẩn (ví dụ: `AGENTS.md`, artifacts trong `docs/implementation-artifacts/`, tài liệu kiến trúc/planning liên quan).
+- Không chỉnh sửa file tạm hoặc generated (`.next/`, `src/generated/`, `tsconfig.tsbuildinfo`, report export trung gian) trừ khi task yêu cầu rõ ràng.
+- Khi có chênh lệch giữa tài liệu và code thực tế, phải ghi rõ trạng thái **as-is** và **target** thay vì ghi đè như đã hoàn thành.
+
 ---
 
 ## 9. Tài liệu tham khảo
@@ -545,6 +589,11 @@ Agent PHẢI đảm bảo code không vi phạm các targets sau:
 | Epic Details | `docs/planning-artifacts/epics/epic-[n]-*.md` | Story context |
 | Sprint Artifacts | `docs/implementation-artifacts/` | Story specs, sprint status |
 | Implementation Readiness Report | `docs/planning-artifacts/implementation-readiness-report-2026-03-04.md` | Architecture readiness |
+| Sprint Status | `docs/implementation-artifacts/sprint-status.yaml` | Trạng thái thực thi story/epic mới nhất |
+| Story 1.1 Canonical Status Decision | `docs/implementation-artifacts/1-1-status-decision.md` | Quyết định trạng thái chuẩn cho Story 1.1 |
+| Story 1.1 Task Evidence Audit | `docs/implementation-artifacts/1-1-task-evidence-audit.md` | Bằng chứng task-level cho Story 1.1 |
+| OAuth Secret Rotation Runbook | `docs/security/oauth-secret-rotation-2026-03-05.md` | Runbook xử lý và xoay vòng secret |
+| Local Artifact Governance | `docs/security/local-artifact-governance-2026-03-06.md` | Quy tắc xử lý artifacts local/tạm |
 
 ---
 
@@ -1016,6 +1065,12 @@ docs/implementation-artifacts/
 
 > **Ghi nhớ:** Mỗi dòng code phải phục vụ người dùng thật — không phải metrics giả tạo.
 > *aui — Built with intent, not algorithm.*
+
+
+
+
+
+
 
 <!-- bv-agent-instructions-v1 -->
 

@@ -42,84 +42,39 @@
 
 ## Cấu trúc thư mục
 
-```
+### Current State (Story 1.1)
+
+```text
 aui/
+├── AGENTS.md
 ├── README.md
-├── AGENTS.md                   # Hướng dẫn cho AI agents
 ├── package.json
-├── next.config.ts
-├── tailwind.config.ts
-├── tsconfig.json               # strict: true
-├── .env.local                  # local dev secrets (gitignored)
-├── .env.example                # template cho team
-├── components.json             # shadcn/ui config
-│
-├── .github/workflows/
-│   ├── ci.yml                  # PR: lint + Vitest + Playwright
-│   └── deploy.yml              # main: prisma migrate deploy + Vercel
-│
+├── .env.example
+├── docs/
+│   ├── implementation-artifacts/
+│   └── planning-artifacts/
 ├── prisma/
-│   ├── schema.prisma
-│   └── migrations/
-│
-├── e2e/                        # Playwright E2E tests
-│   ├── fixtures/
-│   ├── auth.spec.ts
-│   ├── feed.spec.ts
-│   ├── post.spec.ts
-│   └── notifications.spec.ts
-│
-├── workers/                    # BullMQ workers — deploy tới Render.com
-│   ├── index.ts
-│   ├── fanout.worker.ts        # Feed fanout khi post mới
-│   ├── notification.worker.ts  # Batch & deliver notifications
-│   ├── email.worker.ts         # Email verification & reset
-│   └── purge.worker.ts         # Hard delete sau 30 ngày
-│
-├── public/
-│   ├── favicon.ico
-│   ├── og-image.png
-│   └── fonts/
-│
-└── src/
-    ├── middleware.ts            # Auth.js RBAC middleware — edge runtime
-    ├── app/
-    │   ├── globals.css
-    │   ├── layout.tsx
-    │   ├── (auth)/              # login, register, verify-email, reset-password
-    │   ├── (main)/              # feed, explore, search, post, profile, settings,
-    │   │                        #   notifications, moderation, admin
-    │   └── api/
-    │       ├── auth/[...nextauth]/route.ts
-    │       └── sse/route.ts     # Real-time SSE stream
-    ├── components/
-    │   ├── ui/                  # shadcn/ui — KHÔNG EDIT trực tiếp
-    │   ├── shared/              # Navbar, Sidebar, Avatar, NotificationBadge...
-    │   ├── feed/                # FeedList, FeedItem, FeedSkeleton
-    │   ├── thread/              # ThreadNode, PostCard, PostComposer, ReplyForm
-    │   ├── profile/             # ProfileHeader, ProfilePostList, FollowButton
-    │   └── moderation/          # ReportButton, ModerationQueue
-    ├── lib/
-    │   ├── auth.ts              # Auth.js config
-    │   ├── prisma.ts            # Prisma singleton
-    │   ├── redis.ts             # Upstash Redis client
-    │   ├── queue.ts             # BullMQ Queue definitions
-    │   ├── env.ts               # Zod-validated env vars
-    │   ├── constants.ts         # MAX_POST_LENGTH=5000, FEED_PAGE_SIZE=20
-    │   ├── validations/         # Zod schemas dùng chung client + server
-    │   └── utils/               # formatDate, sanitizeHtml, buildCursor, rateLimit
-    ├── hooks/
-    │   ├── useSSE.ts
-    │   └── useInfiniteScroll.ts
-    ├── types/
-    │   └── index.ts             # ActionResult<T>, PaginatedResult<T>, ErrorCode
-    └── actions/                 # Server Actions theo feature
-        ├── post.ts
-        ├── user.ts
-        ├── feed.ts
-        ├── notification.ts
-        └── moderation.ts
+│   └── schema.prisma
+├── scripts/
+│   └── scan-secrets.mjs
+├── src/
+│   ├── app/
+│   │   ├── globals.css
+│   │   ├── layout.tsx
+│   │   ├── page.tsx
+│   │   └── not-found.tsx
+│   └── lib/
+│       └── utils.ts
+└── workers/   (scaffold directory)
 ```
+
+### Target State (Planned Roadmap)
+
+Cấu trúc đầy đủ theo kiến trúc mục tiêu (auth routes, actions theo feature, workers hoàn chỉnh, e2e suite, moderation/admin modules, v.v.) sẽ được triển khai dần theo các story Epic 1+.
+
+Nguồn chuẩn cho target architecture:
+- `docs/planning-artifacts/architecture/project-structure-boundaries.md`
+- `docs/planning-artifacts/epics/epic-list.md`
 
 ---
 
@@ -171,6 +126,13 @@ EMAIL_FROM="noreply@yourdomain.com"
 NEXT_PUBLIC_APP_URL="http://localhost:3000"
 ```
 
+**Lưu ý bảo mật OAuth (bắt buộc):**
+- Không commit hoặc lưu file export OAuth chứa `client_secret` trong repo (đặc biệt trong `docs/`).
+- Chỉ dùng biến `AUTH_GOOGLE_ID` và `AUTH_GOOGLE_SECRET` qua `.env.local` hoặc secret manager của môi trường deploy.
+- Nếu phát hiện lộ secret, thực hiện rotation theo runbook: `docs/security/oauth-secret-rotation-2026-03-05.md`.
+- Quản trị local-only artifacts (temp/debug/quarantine): `docs/security/local-artifact-governance-2026-03-06.md`.
+
+
 ### Bước 3: Khởi tạo database
 
 ```bash
@@ -181,12 +143,11 @@ pnpm prisma db seed   # (nếu có seed file)
 ### Bước 4: Chạy development server
 
 ```bash
-# Next.js app
+# Next.js app (available ở Story 1.1)
 pnpm dev
-
-# BullMQ workers (terminal riêng)
-pnpm workers:dev
 ```
+
+BullMQ worker runner (`pnpm workers:dev`) là **planned command** cho các story tiếp theo và hiện chưa có script tương ứng trong `package.json`.
 
 Mở [http://localhost:3000](http://localhost:3000)
 
@@ -194,17 +155,21 @@ Mở [http://localhost:3000](http://localhost:3000)
 
 ## Testing
 
+Ở phạm vi Story 1.1, `package.json` **chưa có** các script test (`test`, `test:watch`, `test:e2e`, `test:e2e:ui`).
+
+Các command dưới đây là **target-state/planned** cho giai đoạn tiếp theo:
+
 ```bash
-# Unit tests (Vitest)
+# Unit tests (Vitest) - planned
 pnpm test
 
-# Unit tests với watch mode
+# Unit tests với watch mode - planned
 pnpm test:watch
 
-# E2E tests (Playwright)
+# E2E tests (Playwright) - planned
 pnpm test:e2e
 
-# E2E với UI
+# E2E với UI - planned
 pnpm test:e2e:ui
 ```
 
@@ -221,8 +186,8 @@ pnpm test:e2e:ui
 ### Render.com (BullMQ Workers)
 
 1. Tạo Web Service mới trên Render.com
-2. Build command: `pnpm install && pnpm build:workers`
-3. Start command: `node dist/workers/index.js`
+2. Build command (planned, chưa có script trong `package.json` ở Story 1.1): `pnpm install && pnpm build:workers`
+3. Start command (planned, áp dụng khi worker bundle đã được triển khai): `node dist/workers/index.js`
 4. Thiết lập environment variables (cùng Neon URL + Upstash URL)
 
 ### Database Migrations (CI/CD)
@@ -305,3 +270,4 @@ Redis PUBLISH (notification channel)
 ---
 
 *aui — Built with intent, not algorithm.*
+
