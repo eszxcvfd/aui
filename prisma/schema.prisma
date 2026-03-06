@@ -1,9 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
@@ -11,4 +5,387 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+enum UserRole {
+  USER
+  MODERATOR
+  ADMIN
+}
+
+enum NotificationType {
+  REPLY
+  FOLLOW
+  LIKE
+}
+
+enum ReportStatus {
+  PENDING
+  IN_REVIEW
+  RESOLVED
+  DISMISSED
+}
+
+enum AppealStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ReportReason {
+  SPAM
+  HARASSMENT
+  HATE_SPEECH
+  MISINFORMATION
+  NSFW
+  SELF_HARM
+  OTHER
+}
+
+model User {
+  id             String    @id @default(cuid())
+  email          String    @unique
+  username       String    @unique
+  displayName    String
+  bio            String?
+  avatarUrl      String?
+  linkUrl        String?
+  passwordHash   String?
+  role           UserRole  @default(USER)
+  suspendedUntil DateTime?
+  emailVerified  DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  deletedAt      DateTime?
+
+  accounts               Account[]
+  sessions               Session[]
+  posts                  Post[]          @relation("PostAuthor")
+  replies                Reply[]         @relation("ReplyAuthor")
+  following              Follow[]        @relation("FollowFollower")
+  followers              Follow[]        @relation("FollowFollowing")
+  blocksInitiated        Block[]         @relation("Blocker")
+  blocksReceived         Block[]         @relation("Blockee")
+  likes                  Like[]
+  feed                   FeedItem[]      @relation("FeedOwner")
+  feedAuthored           FeedItem[]      @relation("FeedAuthor")
+  notifications          Notification[]  @relation("NotificationRecipient")
+  notificationsTriggered Notification[]  @relation("NotificationActor")
+  reportsFiled           Report[]        @relation("ReportReporter")
+  reportsTargeted        Report[]        @relation("ReportTargetUser")
+  reportsResolved        Report[]        @relation("ReportResolver")
+  moderationActions      ModerationLog[] @relation("ModerationActor")
+  moderationTargets      ModerationLog[] @relation("ModerationTargetUser")
+  appealsFiled           Appeal[]        @relation("AppealRequester")
+  appealsReviewed        Appeal[]        @relation("AppealReviewer")
+
+  @@index([role])
+  @@index([createdAt])
+  @@index([deletedAt])
+}
+
+model Account {
+  id                String   @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expires])
+}
+
+model Post {
+  id            String    @id @default(cuid())
+  authorId      String
+  bodyMarkdown  String
+  hiddenAt      DateTime?
+  pinnedInTopic Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  deletedAt     DateTime?
+
+  author         User            @relation("PostAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  replies        Reply[]
+  likes          Like[]
+  postTags       PostTag[]
+  feedItems      FeedItem[]
+  notifications  Notification[]  @relation("NotificationTargetPost")
+  reports        Report[]        @relation("ReportTargetPost")
+  appeals        Appeal[]        @relation("AppealTargetPost")
+  moderationLogs ModerationLog[] @relation("ModerationTargetPost")
+
+  @@index([authorId, createdAt])
+  @@index([createdAt])
+  @@index([deletedAt])
+}
+
+model Reply {
+  id           String    @id @default(cuid())
+  postId       String
+  authorId     String
+  parentId     String?
+  depth        Int
+  bodyMarkdown String
+  hiddenAt     DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  post           Post            @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author         User            @relation("ReplyAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  parent         Reply?          @relation("ReplyThread", fields: [parentId], references: [id], onDelete: SetNull)
+  children       Reply[]         @relation("ReplyThread")
+  likes          Like[]
+  notifications  Notification[]  @relation("NotificationTargetReply")
+  reports        Report[]        @relation("ReportTargetReply")
+  appeals        Appeal[]        @relation("AppealTargetReply")
+  moderationLogs ModerationLog[] @relation("ModerationTargetReply")
+
+  @@index([postId, createdAt])
+  @@index([authorId, createdAt])
+  @@index([parentId])
+  @@index([deletedAt])
+}
+
+model Follow {
+  id          String    @id @default(cuid())
+  followerId  String
+  followingId String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  follower  User @relation("FollowFollower", fields: [followerId], references: [id], onDelete: Cascade)
+  following User @relation("FollowFollowing", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, followingId])
+  @@index([followerId, createdAt])
+  @@index([followingId, createdAt])
+  @@index([deletedAt])
+}
+
+/// Directional block edges enforce FR33 isolation and are soft-deletable.
+model Block {
+  id        String    @id @default(cuid())
+  blockerId String
+  blockeeId String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  blocker User @relation("Blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blockee User @relation("Blockee", fields: [blockeeId], references: [id], onDelete: Cascade)
+
+  @@unique([blockerId, blockeeId])
+  @@index([blockerId, createdAt])
+  @@index([blockeeId, createdAt])
+  @@index([deletedAt])
+}
+
+/// Like targets are polymorphic (post/reply) with per-target uniqueness per user.
+model Like {
+  id        String    @id @default(cuid())
+  userId    String
+  postId    String?
+  replyId   String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post  Post?  @relation(fields: [postId], references: [id], onDelete: SetNull)
+  reply Reply? @relation(fields: [replyId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, postId])
+  @@unique([userId, replyId])
+  @@index([userId, createdAt])
+  @@index([postId, createdAt])
+  @@index([replyId, createdAt])
+  @@index([deletedAt])
+}
+
+model Tag {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  name        String    @unique
+  description String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  postTags  PostTag[]
+  feedItems FeedItem[]
+
+  @@index([createdAt])
+  @@index([deletedAt])
+}
+
+model PostTag {
+  id        String    @id @default(cuid())
+  postId    String
+  tagId     String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  tag  Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, tagId])
+  @@index([tagId, createdAt])
+  @@index([postId, createdAt])
+  @@index([deletedAt])
+}
+
+model FeedItem {
+  id         String    @id @default(cuid())
+  userId     String
+  postId     String
+  authorId   String
+  topicTagId String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  deletedAt  DateTime?
+
+  user     User @relation("FeedOwner", fields: [userId], references: [id], onDelete: Cascade)
+  post     Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author   User @relation("FeedAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  topicTag Tag? @relation(fields: [topicTagId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, postId])
+  @@index([userId, createdAt])
+  @@index([authorId, createdAt])
+  @@index([postId])
+  @@index([topicTagId, createdAt])
+  @@index([deletedAt])
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  actorId   String
+  type      NotificationType
+  postId    String?
+  replyId   String?
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+  deletedAt DateTime?
+
+  user  User   @relation("NotificationRecipient", fields: [userId], references: [id], onDelete: Cascade)
+  actor User   @relation("NotificationActor", fields: [actorId], references: [id], onDelete: Cascade)
+  post  Post?  @relation("NotificationTargetPost", fields: [postId], references: [id], onDelete: SetNull)
+  reply Reply? @relation("NotificationTargetReply", fields: [replyId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([userId, readAt])
+  @@index([actorId, createdAt])
+  @@index([deletedAt])
+}
+
+model Report {
+  id           String       @id @default(cuid())
+  reporterId   String
+  targetUserId String?
+  postId       String?
+  replyId      String?
+  reason       ReportReason
+  status       ReportStatus @default(PENDING)
+  details      String?
+  resolvedById String?
+  resolvedAt   DateTime?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  deletedAt    DateTime?
+
+  reporter       User            @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  targetUser     User?           @relation("ReportTargetUser", fields: [targetUserId], references: [id], onDelete: SetNull)
+  post           Post?           @relation("ReportTargetPost", fields: [postId], references: [id], onDelete: SetNull)
+  reply          Reply?          @relation("ReportTargetReply", fields: [replyId], references: [id], onDelete: SetNull)
+  resolver       User?           @relation("ReportResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
+  moderationLogs ModerationLog[]
+  appeals        Appeal[]
+
+  @@index([status, createdAt])
+  @@index([reporterId, createdAt])
+  @@index([targetUserId])
+  @@index([postId])
+  @@index([replyId])
+  @@index([deletedAt])
+}
+
+/// ModerationLog is intentionally immutable and does not include deletedAt.
+model ModerationLog {
+  id           String   @id @default(cuid())
+  reportId     String?
+  actorId      String
+  action       String
+  targetUserId String?
+  postId       String?
+  replyId      String?
+  notes        String?
+  createdAt    DateTime @default(now())
+
+  report     Report? @relation(fields: [reportId], references: [id], onDelete: SetNull)
+  actor      User    @relation("ModerationActor", fields: [actorId], references: [id], onDelete: Cascade)
+  targetUser User?   @relation("ModerationTargetUser", fields: [targetUserId], references: [id], onDelete: SetNull)
+  post       Post?   @relation("ModerationTargetPost", fields: [postId], references: [id], onDelete: SetNull)
+  reply      Reply?  @relation("ModerationTargetReply", fields: [replyId], references: [id], onDelete: SetNull)
+
+  @@index([actorId, createdAt])
+  @@index([reportId])
+  @@index([createdAt])
+}
+
+model Appeal {
+  id           String       @id @default(cuid())
+  requesterId  String
+  reviewerId   String?
+  reportId     String?
+  postId       String?
+  replyId      String?
+  status       AppealStatus @default(PENDING)
+  message      String
+  decisionNote String?
+  reviewedAt   DateTime?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  deletedAt    DateTime?
+
+  requester User    @relation("AppealRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  reviewer  User?   @relation("AppealReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+  report    Report? @relation(fields: [reportId], references: [id], onDelete: SetNull)
+  post      Post?   @relation("AppealTargetPost", fields: [postId], references: [id], onDelete: SetNull)
+  reply     Reply?  @relation("AppealTargetReply", fields: [replyId], references: [id], onDelete: SetNull)
+
+  @@index([requesterId, createdAt])
+  @@index([status, createdAt])
+  @@index([reportId])
+  @@index([deletedAt])
 }
