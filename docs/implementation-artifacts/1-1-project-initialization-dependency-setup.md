@@ -1,6 +1,6 @@
 # Story 1.1: Project Initialization & Dependency Setup
 
-Status: done
+Status: in-progress
 
 ## Story
 
@@ -36,49 +36,59 @@ so that the entire team has a working, opinionated foundation to build features 
 
 ## Tasks / Subtasks
 
-- [ ] **Task 1: Scaffold Next.js project** (AC: #1)
-  - [ ] Chạy `npx create-next-app@latest aui --typescript --tailwind --eslint --app --src-dir --import-alias "@/*" --no-git`
-  - [ ] Verify `tsconfig.json` có `"strict": true`
-  - [ ] Verify `tailwind.config.ts` được tạo (Tailwind v4)
-  - [ ] Verify `src/` directory structure tồn tại
+- [x] **Task 1: Scaffold Next.js project** (AC: #1)
+- [x] Chạy `npx create-next-app@latest aui --typescript --tailwind --eslint --app --src-dir --import-alias "@/*" --no-git`
+- [x] Verify `tsconfig.json` có `"strict": true`
+- [x] Verify `tailwind.config.ts` được tạo (Tailwind v4)
+- [x] Verify `src/` directory structure tồn tại
 
-- [ ] **Task 2: Cài Auth & Security dependencies** (AC: #2)
-  - [ ] `npm install next-auth@5 @auth/prisma-adapter bcryptjs`
-  - [ ] `npm install -D @types/bcryptjs`
+- [x] **Task 2: Cài Auth & Security dependencies** (AC: #2)
+- [x] `npm install next-auth@5 @auth/prisma-adapter bcryptjs`
+- [x] `npm install -D @types/bcryptjs`
 
-- [ ] **Task 3: Cài Database dependencies** (AC: #2)
-  - [ ] `npm install prisma @prisma/client @prisma/adapter-neon @neondatabase/serverless`
-  - [ ] `npx prisma init` → tạo `prisma/schema.prisma` placeholder
+- [x] **Task 3: Cài Database dependencies** (AC: #2)
+- [x] `npm install prisma @prisma/client @prisma/adapter-neon @neondatabase/serverless`
+- [x] `npx prisma init` → tạo `prisma/schema.prisma` placeholder
 
-- [ ] **Task 4: Cài Background Jobs dependencies** (AC: #2)
-  - [ ] `npm install bullmq ioredis`
+- [x] **Task 4: Cài Background Jobs dependencies** (AC: #2)
+- [x] `npm install bullmq ioredis`
 
-- [ ] **Task 5: Cài Validation & Security libraries** (AC: #2)
-  - [ ] `npm install zod dompurify`
-  - [ ] `npm install -D @types/dompurify`
+- [x] **Task 5: Cài Validation & Security libraries** (AC: #2)
+- [x] `npm install zod dompurify`
+- [x] `npm install -D @types/dompurify`
 
-- [ ] **Task 6: Cài Rate Limiting & Redis** (AC: #2)
-  - [ ] `npm install @upstash/ratelimit @upstash/redis`
+- [x] **Task 6: Cài Rate Limiting & Redis** (AC: #2)
+- [x] `npm install @upstash/ratelimit @upstash/redis`
 
-- [ ] **Task 7: Cài UI & Markdown & Email** (AC: #2)
-  - [ ] `npx shadcn@latest init` → tạo `components.json`
-  - [ ] `npm install marked`
-  - [ ] `npm install -D @types/marked`
-  - [ ] `npm install resend`
+- [x] **Task 7: Cài UI & Markdown & Email** (AC: #2)
+- [x] `npx shadcn@latest init` → tạo `components.json`
+- [x] `npm install marked`
+- [x] `npm install -D @types/marked`
+- [x] `npm install resend`
 
-- [ ] **Task 8: Tạo thư mục structure bổ sung** (AC: #3)
-  - [ ] Tạo `workers/` ở root level (ngoài `src/`)
-  - [ ] Tạo `src/actions/` (Server Actions)
-  - [ ] Tạo `src/hooks/`
-  - [ ] Tạo `src/types/`
-  - [ ] Tạo `e2e/fixtures/` (Playwright E2E)
+- [x] **Task 8: Tạo thư mục structure bổ sung** (AC: #3)
+- [x] Tạo `workers/` ở root level (ngoài `src/`)
+- [x] Tạo `src/actions/` (Server Actions)
+- [x] Tạo `src/hooks/`
+- [x] Tạo `src/types/`
+- [x] Tạo `e2e/fixtures/` (Playwright E2E)
 
-- [ ] **Task 9: Tạo .env.example** (AC: #4)
-  - [ ] Tạo `.env.example` với tất cả required env var placeholders
+- [x] **Task 9: Tạo .env.example** (AC: #4)
+- [x] Tạo `.env.example` với tất cả required env var placeholders
 
 - [ ] **Task 10: Verify dev server** (AC: #2)
-  - [ ] `npm run dev` chạy thành công với Turbopack
-  - [ ] Không có TypeScript errors
+- [ ] `npm run dev` chạy thành công với Turbopack
+- [x] Không có TypeScript errors
+
+
+### Checklist Reconciliation Notes (2026-03-06)
+
+- Task 1-9 được đối chiếu và xác nhận implemented theo evidence file/line trong `docs/implementation-artifacts/1-1-task-evidence-audit.md`.
+- Task 10 giữ trạng thái mở một phần: kiểm tra `npm run dev` bị chặn bởi lỗi runtime `spawn EPERM` trong môi trường chạy hiện tại; `lint` và `tsc --noEmit` đã pass.
+- Dependency hygiene audit command chuẩn: `npm ls --depth=0` (chi tiết tại `docs/implementation-artifacts/1-1-dependency-audit-2026-03-05.md`).
+- Remediation command khi xuất hiện extraneous optional artifacts: `npm prune --omit=optional --ignore-scripts`.
+- Story status được chuyển từ `done` sang `in-progress` để phản ánh đúng checklist và bằng chứng hiện có.
+
 
 ## Dev Notes
 
@@ -297,15 +307,15 @@ codex-cli / gpt-5 (agent: OrangeBear)
 
 ### Debug Log References
 
-- Beads closures:
-  - `bd-2nl.1.1`, `bd-2nl.1.2`, `bd-2nl.1.3`, `bd-2nl.1`
-  - `bd-2nl.2*`, `bd-2nl.3*`, `bd-2nl.4*`, `bd-2nl.5*`, `bd-2nl.6*`, `bd-2nl.7*`, `bd-2nl.8*`, `bd-2nl.9*`
-  - `bd-2nl.10.1`, `bd-2nl.10.2`, `bd-2nl.10.3`, `bd-2nl.10.5`
-- Verification commands:
+- Tracker workflow standardized to `br` CLI commands (issue IDs remain `bd-*`).
+- Beads status snapshot (current remediation session):
+  - Closed: `bd-yab.1.1`, `bd-yab.1.2`, `bd-yab.2.1`, `bd-yab.2.2`, `bd-yab.2`, `bd-yab.3.1`, `bd-yab.3.2`, `bd-yab.3`, `bd-yab.5.1`, `bd-yab.5.2`, `bd-yab.5`, `bd-yab.6.1`, `bd-yab.6.2`, `bd-yab.6.3`, `bd-yab.6`, `bd-yab.7`, `bd-yab.8`.
+  - Blocked (external/manual dependency): `bd-yab.1`, `bd-yab.1.3`.
+- Verification commands (this session):
   - `npm.cmd run lint` -> pass
-  - `.\node_modules\.bin\tsc.cmd --noEmit` -> pass
-  - `npm.cmd ls --depth=0` -> no missing/invalid blocking deps (non-blocking extraneous entries noted)
-  - Dev server smoke test on `--port 3001` -> Next.js ready
+  - `npx.cmd tsc --noEmit` -> pass
+  - `npm.cmd run scan:secrets` -> pass
+  - `npm.cmd run dev -- --port 3201` -> blocked by `spawn EPERM` in current runtime environment
 
 ### Completion Notes List
 
@@ -315,7 +325,7 @@ codex-cli / gpt-5 (agent: OrangeBear)
 - `components.json` and `prisma/schema.prisma` are present; mandatory skeleton directories (`workers/`, `src/actions/`, `src/hooks/`, `src/types/`, `e2e/fixtures/`) exist.
 - `.env.example` was created with placeholders only and `.gitignore` now includes `.env*.local`.
 - ESLint flat config was reconciled for Next 15 compatibility in `eslint.config.mjs`.
-- Dev server starts successfully, with a non-blocking warning about multiple lockfiles above workspace root.
+- Dev server verification remains partial in this session due runtime `spawn EPERM`; follow-up validation required in unrestricted local shell.
 
 ### File List
 
@@ -323,3 +333,4 @@ codex-cli / gpt-5 (agent: OrangeBear)
 - .gitignore
 - eslint.config.mjs
 - tailwind.config.ts
+
