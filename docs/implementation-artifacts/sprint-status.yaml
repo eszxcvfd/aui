@@ -44,8 +44,8 @@ development_status:
   # Epic 1: Project Foundation & Infrastructure
   # ─────────────────────────────────────────────────────
   epic-1: in-progress
-  1-1-project-initialization-dependency-setup: ready-for-dev
-  1-2-database-schema-initial-migration: backlog
+  1-1-project-initialization-dependency-setup: in-progress
+  1-2-database-schema-initial-migration: done
   1-3-infrastructure-services-configuration: backlog
   1-4-cicd-pipeline-setup: backlog
   1-5-monitoring-observability-setup: backlog
