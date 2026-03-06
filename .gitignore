@@ -35,3 +35,13 @@ next-env.d.ts
 
 /src/generated/prisma
 /aui-app/
+# local secret quarantine and exported OAuth credentials
+/aui-app/secrets/
+/.local-secrets/
+**/client_secret_*.json
+**/*apps.googleusercontent.com.json
+
+# local-only workspace artifacts
+/test-env.js
+/beads_report_*.md
+
